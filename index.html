@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Provider Rating v2 · Switch Provider Confirm Modal</title>
+<style>
+  :root {
+    --brand-primary: #000045;
+    --brand-primary-hovered: #33336a;
+    --text-default: #000045;
+    --text-subtle: #464853;
+    --text-subtler: #7e7f87;
+    --text-inverse: #ffffff;
+    --bg-default: #ffffff;
+    --bg-subtle: #f3f6f9;
+    --bg-pressed-overlay: rgba(0, 0, 69, 0.35);
+    --border-default: #000045;
+    --border-subtle: #e4e7eb;
+    --radius-modal: 20px;
+    --radius-card: 16px;
+    --radius-pill: 999px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
+    color: var(--text-default);
+    background: var(--bg-subtle);
+    min-height: 100vh;
+  }
+
+  /* ---------- Mock page behind the modal (the Disclaimer screen) ---------- */
+  .page {
+    max-width: 700px;
+    margin: 0 auto;
+    padding: 48px 24px 120px;
+    filter: blur(2px);
+    opacity: 0.6;
+    pointer-events: none;
+  }
+  .page-header {
+    font-size: 14px;
+    color: var(--text-subtler);
+    text-align: center;
+    margin-bottom: 24px;
+  }
+  .page-title {
+    font-size: 22px;
+    font-weight: 600;
+    margin: 0 0 24px;
+  }
+  .disclaimer-card {
+    background: var(--bg-default);
+    border-radius: var(--radius-card);
+    padding: 28px 24px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    margin-bottom: 24px;
+  }
+  .disclaimer-card h2 {
+    font-size: 18px;
+    font-weight: 600;
+    margin: 0 0 20px;
+  }
+  .radio-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    margin-bottom: 12px;
+    font-size: 14px;
+    color: var(--text-subtle);
+  }
+  .radio-circle {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid var(--border-subtle);
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .submit-btn {
+    width: 100%;
+    height: 44px;
+    border-radius: var(--radius-pill);
+    background: var(--brand-primary);
+    color: var(--text-inverse);
+    border: none;
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  /* ---------- Modal overlay ---------- */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: var(--bg-pressed-overlay);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    animation: fadeIn 240ms ease-out;
+  }
+
+  /* ---------- Modal (desktop centered) / Sheet (mobile bottom) ---------- */
+  .modal {
+    background: var(--bg-default);
+    border-radius: var(--radius-modal);
+    width: 100%;
+    max-width: 480px;
+    box-shadow: 0 20px 50px rgba(0, 0, 69, 0.25);
+    padding: 32px 28px 24px;
+    position: relative;
+    animation: zoomIn 240ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .modal-icon {
+    display: flex;
+    justify-content: center;
+    margin: 0 auto 20px;
+    max-width: 260px;
+  }
+  .modal-icon svg {
+    width: 100%;
+    height: auto;
+  }
+
+  .modal-title {
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: center;
+    margin: 0 0 12px;
+    color: var(--text-default);
+  }
+
+  .modal-body {
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--text-subtle);
+    text-align: center;
+    margin: 0 0 28px;
+  }
+
+  .modal-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .btn {
+    height: 48px;
+    border-radius: var(--radius-pill);
+    font-size: 15px;
+    font-weight: 500;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: background 120ms ease, color 120ms ease;
+    font-family: inherit;
+  }
+  .btn-primary {
+    background: var(--brand-primary);
+    color: var(--text-inverse);
+  }
+  .btn-primary:hover {
+    background: var(--brand-primary-hovered);
+  }
+  .btn-text {
+    background: transparent;
+    color: var(--text-subtle);
+    text-decoration: none;
+  }
+  .btn-text:hover {
+    text-decoration: underline;
+  }
+
+  .close-x {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: var(--text-subtler);
+    font-size: 20px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .close-x:hover {
+    background: var(--bg-subtle);
+  }
+
+  /* ---------- Mobile: pull modal to bottom edge as a sheet ---------- */
+  @media (max-width: 640px) {
+    .overlay {
+      align-items: flex-end;
+      padding: 0;
+    }
+    .modal {
+      max-width: 100%;
+      border-radius: 20px 20px 0 0;
+      padding: 24px 20px 32px;
+      animation: slideUp 280ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .modal::before {
+      content: '';
+      display: block;
+      width: 36px;
+      height: 4px;
+      background: var(--border-subtle);
+      border-radius: 2px;
+      margin: -8px auto 16px;
+    }
+    .close-x { display: none; }
+    .page { padding: 24px 16px 80px; }
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes zoomIn {
+    from { opacity: 0; transform: scale(0.95); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ---------- Caption strip ---------- */
+  .caption {
+    position: fixed;
+    top: 16px;
+    left: 16px;
+    background: rgba(0, 0, 69, 0.85);
+    color: white;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 6px 10px;
+    border-radius: 6px;
+    z-index: 100;
+  }
+</style>
+</head>
+<body>
+
+<div class="caption">Provider Rating v2 · Switch Provider Confirm</div>
+
+<!-- Mock background: the SurveyDisclaimer page the patient just submitted -->
+<main class="page" aria-hidden="true">
+  <div class="page-header">After visit survey · Step 3 of 3</div>
+  <h1 class="page-title">Disclaimer</h1>
+
+  <section class="disclaimer-card">
+    <h2>Would you like to share this review with other users?</h2>
+    <div class="radio-row">
+      <div class="radio-circle"></div>
+      <div>Yes, I authorize Mochi Health to publicly share this written review</div>
+    </div>
+    <div class="radio-row">
+      <div class="radio-circle"></div>
+      <div>No, I do not authorize Mochi Health to publicly share this written review</div>
+    </div>
+  </section>
+
+  <button class="submit-btn" type="button">Submit</button>
+</main>
+
+<!-- The new modal overlay -->
+<div class="overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-body">
+  <div class="modal">
+    <button class="close-x" type="button" aria-label="Close">×</button>
+
+    <div class="modal-icon" aria-hidden="true">
+      <svg width="327" height="190" viewBox="0 0 327 190" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <g filter="url(#filter0_d_394_21054)">
+          <rect width="279.586" height="136.145" rx="12" transform="matrix(0.990268 -0.139173 0.241922 0.970296 8.22461 44.5451)" fill="#EDF4FF" shape-rendering="crispEdges"/>
+          <path d="M41.4251 95.9998C42.037 96.2953 42.6365 96.0911 43.2692 95.4354L49.4707 89.0052L58.3502 93.316C59.2559 93.7554 59.924 93.7814 60.3413 93.3413C60.7478 92.9027 60.7147 92.2752 60.1908 91.4333L55.0854 83.2351L61.3568 76.8605C61.9921 76.2153 62.1563 75.6146 61.8035 75.0538C61.4667 74.5126 60.8272 74.2864 59.8547 74.4339L50.5506 75.796L45.5457 67.5511C45.03 66.6971 44.4647 66.3188 43.8363 66.4071C43.2079 66.4954 42.8632 67.0016 42.7938 67.9378L42.1 76.9837L32.7696 78.2405C31.8028 78.3655 31.3047 78.7516 31.2515 79.3476C31.1927 79.9662 31.6352 80.4817 32.5383 80.9107L41.4562 85.1506L40.657 94.1786C40.5634 95.1073 40.8348 95.7013 41.4251 95.9998Z" fill="#3D86F2"/>
+          <path d="M78.8142 90.7447C79.4262 91.0402 80.0257 90.8361 80.6583 90.1804L86.8598 83.7502L95.7393 88.0609C96.6451 88.5004 97.3132 88.5263 97.7305 88.0862C98.1369 87.6476 98.1038 87.0201 97.5799 86.1782L92.4746 77.9801L98.746 71.6054C99.3813 70.9602 99.5455 70.3595 99.1926 69.7987C98.8558 69.2575 98.2163 69.0313 97.2439 69.1789L87.9397 70.541L82.9348 62.296C82.4192 61.442 81.8539 61.0637 81.2255 61.152C80.5971 61.2403 80.2523 61.7466 80.183 62.6828L79.4892 71.7286L70.1588 72.9854C69.1919 73.1104 68.6939 73.4965 68.6406 74.0925C68.5818 74.7112 69.0243 75.2266 69.9274 75.6556L78.8454 79.8955L78.0462 88.9235C77.9525 89.8522 78.224 90.4462 78.8142 90.7447Z" fill="#3D86F2"/>
+          <path d="M116.199 85.4904C116.811 85.7859 117.411 85.5817 118.044 84.9261L124.245 78.4958L133.125 82.8066C134.03 83.246 134.698 83.272 135.116 82.8319C135.522 82.3933 135.489 81.7658 134.965 80.9239L129.86 72.7257L136.131 66.3511C136.767 65.7059 136.931 65.1052 136.578 64.5444C136.241 64.0032 135.602 63.777 134.629 63.9245L125.325 65.2867L120.32 57.0417C119.804 56.1877 119.239 55.8094 118.611 55.8977C117.982 55.986 117.638 56.4923 117.568 57.4284L116.874 66.4743L107.544 67.7311C106.577 67.8561 106.079 68.2422 106.026 68.8382C105.967 69.4568 106.41 69.9723 107.313 70.4013L116.231 74.6412L115.431 83.6692C115.338 84.5979 115.609 85.1919 116.199 85.4904Z" fill="#3D86F2"/>
+          <path d="M153.589 80.2357C154.201 80.5312 154.8 80.327 155.433 79.6714L161.634 73.2411L170.514 77.5519C171.419 77.9913 172.088 78.0173 172.505 77.5772C172.911 77.1386 172.878 76.5111 172.354 75.6692L167.249 67.471L173.52 61.0964C174.156 60.4512 174.32 59.8505 173.967 59.2897C173.63 58.7485 172.991 58.5223 172.018 58.6699L162.714 60.032L157.709 51.787C157.194 50.933 156.628 50.5547 156 50.643C155.372 50.7313 155.027 51.2376 154.957 52.1737L154.264 61.2196L144.933 62.4764C143.966 62.6014 143.468 62.9875 143.415 63.5835C143.356 64.2021 143.799 64.7176 144.702 65.1466L153.62 69.3865L152.821 78.4145C152.727 79.3432 152.998 79.9372 153.589 80.2357Z" fill="#3D86F2"/>
+          <path d="M190.978 74.9815C191.59 75.277 192.189 75.0728 192.822 74.4171L199.023 67.9869L207.903 72.2977C208.809 72.7371 209.477 72.7631 209.894 72.323C210.301 71.8844 210.267 71.2569 209.744 70.415L204.638 62.2168L210.91 55.8422C211.545 55.197 211.709 54.5963 211.356 54.0355C211.019 53.4943 210.38 53.2681 209.407 53.4156L200.103 54.7778L195.098 46.5328C194.583 45.6788 194.017 45.3005 193.389 45.3888C192.761 45.4771 192.416 45.9833 192.347 46.9195L191.653 55.9654L182.322 57.2222C181.356 57.3472 180.857 57.7333 180.804 58.3293C180.745 58.9479 181.188 59.4634 182.091 59.8924L191.009 64.1323L190.21 73.1603C190.116 74.089 190.388 74.683 190.978 74.9815Z" fill="#3D86F2"/>
+          <g opacity="0.2" clip-path="url(#clip0_394_21054)">
+            <rect width="255.586" height="16" rx="8" transform="matrix(0.990268 -0.139173 0.241922 0.970296 36.5938 108.996)" fill="#296BCC"/>
+            <rect width="180.453" height="16" rx="8" transform="matrix(0.990268 -0.139173 0.241922 0.970296 43.3677 136.164)" fill="#296BCC"/>
+          </g>
+        </g>
+        <defs>
+          <filter id="filter0_d_394_21054" x="-2.55099" y="-1.5494" width="331.352" height="192.563" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+            <feFlood flood-opacity="0" result="BackgroundImageFix"/>
+            <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+            <feOffset dy="3.59187"/>
+            <feGaussianBlur stdDeviation="5.3878"/>
+            <feComposite in2="hardAlpha" operator="out"/>
+            <feColorMatrix type="matrix" values="0 0 0 0 0.0627451 0 0 0 0 0.0941176 0 0 0 0 0.156863 0 0 0 0.1 0"/>
+            <feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_394_21054"/>
+            <feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_394_21054" result="shape"/>
+          </filter>
+          <clipPath id="clip0_394_21054">
+            <rect width="255.586" height="44" fill="white" transform="matrix(0.990268 -0.139173 0.241922 0.970296 36.5938 108.996)"/>
+          </clipPath>
+        </defs>
+      </svg>
+    </div>
+
+    <h2 id="modal-title" class="modal-title">
+      We're sorry you didn't have a 5-star experience.
+    </h2>
+    <p id="modal-body" class="modal-body">
+      Would you like to switch to a new<br>Mochi Provider?
+    </p>
+
+    <div class="modal-actions">
+      <button class="btn btn-primary" type="button">Yes, switch providers</button>
+      <button class="btn btn-text" type="button">No thanks</button>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
